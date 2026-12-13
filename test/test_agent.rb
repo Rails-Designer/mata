@@ -84,6 +84,17 @@ class TestAgent < Minitest::Test
     assert_equal [:html], closed
   end
 
+  def test_passes_streaming_body_through
+    streaming = ->(stream) do
+      stream.write("<html><head></head></html>")
+      stream.close
+    end
+
+    _, _, body = @agent.insert(200, {"content-type" => "text/html"}, streaming)
+
+    assert_same streaming, body
+  end
+
   def test_handles_chunked_body
     html = ["<html><head>", "</head><body></body></html>"]
     _, _, body = @agent.insert(200, {"Content-Type" => "text/html"}, html)
