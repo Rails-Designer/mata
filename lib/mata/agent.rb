@@ -8,7 +8,8 @@ class Mata
     end
 
     def insert(status, headers, body)
-      return [status, headers, body] unless html_response?(headers)
+      # A Rack 3 streaming body only responds to `call`, so there's no HTML to read.
+      return [status, headers, body] unless html_response?(headers) && body.respond_to?(:each)
 
       content = extract(body)
       return [status, headers, [content]] unless content.include?("</head>")
@@ -36,11 +37,7 @@ class Mata
     # The original body is replaced, so it's closed here as the Rack spec asks:
     # that releases a file body and runs Rack::BodyProxy callbacks.
     def extract(body)
-      if body.respond_to?(:each)
-        [].tap { |parts| body.each { |part| parts << part } }.join
-      else
-        body.to_s
-      end
+      [].tap { |parts| body.each { |part| parts << part } }.join
     ensure
       body.close if body.respond_to?(:close)
     end
